@@ -1,0 +1,8 @@
+package datumesh:sandbox;
+
+// The probe world: the build proves numpy and pandas load from the snapshot. The runtime world with the gate
+// (datumesh.read, datumesh.slice, datumesh.asof and eval) replaces it in the first release (see README, "Status").
+world app {
+  export ready: func() -> string;
+  export preimport: func() -> string;
+}

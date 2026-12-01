@@ -1,0 +1,15 @@
+datumesh-python-sandbox
+Copyright 2026 Datumesh
+
+This repository (its scripts, patches, shim and component template) is licensed under the Apache License 2.0.
+
+The component it builds contains, unmodified except where a patch in build/patches says otherwise:
+- CPython 3.14 (the fork dicej/cpython at tag v3.14.0-wasi-sdk-30): Python Software Foundation License Version 2.
+- numpy 2.4.6: BSD 3-Clause License, with the licences of its vendored components as listed in its LICENSE.txt.
+- pandas 3.0.2: BSD 3-Clause License.
+- python-dateutil 2.9.0.post0: Apache License 2.0 and BSD 3-Clause License (dual).
+- six 1.17.0: MIT License.
+- tzdata 2025.2: Apache License 2.0 (the IANA time zone database is in the public domain).
+- The wasi-sdk 33 C and C++ runtime libraries (wasi-libc, libc++, libc++abi): Apache License 2.0 with LLVM Exceptions, and MIT.
+- The componentize-py 0.25.1 runtime it embeds: Apache License 2.0 with LLVM Exceptions.
+The full licence texts of each are in the source archives listed in PINS.md.

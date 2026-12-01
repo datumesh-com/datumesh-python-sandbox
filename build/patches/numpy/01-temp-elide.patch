@@ -1,0 +1,6 @@
+Reason: WASI has no backtrace() or dladdr(); numpy's temporary elision probes the stack with them. As dicej/wasi-wheels v0.0.3 does, for numpy 2.4.6's line.
+--- a/numpy/_core/src/multiarray/temp_elide.c
++++ b/numpy/_core/src/multiarray/temp_elide.c
+@@ -62,1 +62,1 @@
+-#if defined HAVE_BACKTRACE && defined HAVE_DLFCN_H && ! defined PYPY_VERSION
++#if defined HAVE_BACKTRACE && defined HAVE_DLFCN_H && ! defined PYPY_VERSION && !(defined __wasi__)

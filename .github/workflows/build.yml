@@ -1,0 +1,100 @@
+name: build
+# Builds the component twice, on two independent x86_64 runners, from the pinned inputs, and fails unless both builds are
+# byte-identical (app.wasm and every file of the site directory). Then runs it under wasmtime on x86_64 and arm64.
+# A tag v* publishes app.wasm and its sha256 as a release (never replaced).
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-22.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v4
+        with:
+          path: dl
+          key: dl-${{ hashFiles('PINS.sha256') }}
+      - run: tools/fetch.sh dl
+      - run: mkdir -p work out && JOBS=$(nproc) ./run-all.sh dl work out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.runner }}
+          path: |
+            out/app.wasm
+            out/app.wasm.sha256
+            out/site.manifest
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: the two builds are byte-identical
+        run: |
+          set -e
+          cat build-ubuntu-24.04/app.wasm.sha256 build-ubuntu-22.04/app.wasm.sha256
+          cmp build-ubuntu-24.04/site.manifest build-ubuntu-22.04/site.manifest
+          cmp build-ubuntu-24.04/app.wasm build-ubuntu-22.04/app.wasm
+          echo "identical: $(cut -d' ' -f1 build-ubuntu-24.04/app.wasm.sha256)"
+  run:
+    needs: compare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+            sha: 685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+            sha: d737e077416d78fbfb0a008229ec27d6a0fd5a4924874b8c38b293c850cf4094
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-ubuntu-24.04
+      - name: wasmtime 50.0.1 (pinned)
+        run: |
+          set -e
+          f=wasmtime-v50.0.1-${{ matrix.arch }}-linux.tar.xz
+          curl -fsSL --retry 5 -o $f https://github.com/bytecodealliance/wasmtime/releases/download/v50.0.1/$f
+          echo "${{ matrix.sha }}  $f" | sha256sum -c
+          tar xf $f && mv wasmtime-v50.0.1-${{ matrix.arch }}-linux/wasmtime .
+      - name: numpy and pandas load from the snapshot
+        run: |
+          set -e
+          sha256sum -c app.wasm.sha256
+          ./wasmtime run --invoke 'ready()' app.wasm | tee ready.txt
+          grep -q 'numpy 2.4.6 pandas 3.0.2' ready.txt
+          ./wasmtime run --invoke 'preimport()' app.wasm | tee preimport.txt
+  release:
+    needs: run
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-ubuntu-24.04
+      - name: publish app.wasm with its sha256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -e
+          v=${TAG#v}
+          cp app.wasm datumesh-python-$v.wasm
+          sha256sum datumesh-python-$v.wasm > datumesh-python-$v.wasm.sha256
+          gh release view "$TAG" >/dev/null 2>&1 && { echo "release $TAG exists: never replaced"; exit 1; }
+          gh release create "$TAG" datumesh-python-$v.wasm datumesh-python-$v.wasm.sha256 PINS.md PINS.sha256 \
+            --title "datumesh-python $v" --notes "sha256 $(cut -d' ' -f1 datumesh-python-$v.wasm.sha256). Inputs: PINS.md."

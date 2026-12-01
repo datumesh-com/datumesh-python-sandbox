@@ -1,0 +1,19 @@
+--- a/pandas/errors/__init__.py
++++ b/pandas/errors/__init__.py
+@@ -5,7 +5,6 @@
+ from __future__ import annotations
+ 
+ import abc
+-import ctypes
+ 
+ from pandas._config.config import OptionError
+ 
+@@ -804,6 +803,8 @@
+ 
+     def __init__(self, message: str) -> None:
+         # attr only exists on Windows, so typing fails on other platforms
++        import ctypes  # N2: lazy, WASI CPython has no _ctypes
++
+         message += f" ({ctypes.WinError()})"  # type: ignore[attr-defined]
+         super().__init__(message)
+ 

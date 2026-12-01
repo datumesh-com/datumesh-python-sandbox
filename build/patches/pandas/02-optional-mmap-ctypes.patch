@@ -1,0 +1,58 @@
+--- a/pandas/io/common.py
++++ b/pandas/io/common.py
+@@ -24,7 +24,10 @@
+     TextIOBase,
+     TextIOWrapper,
+ )
+-import mmap
++try:
++    import mmap
++except ImportError:  # N2: WASI CPython has no mmap (memory_map=True is then unavailable)
++    mmap = None  # type: ignore[assignment]
+ import os
+ from pathlib import Path
+ import re
+@@ -474,7 +477,7 @@
+             "storage_options passed with file object or non-fsspec file path"
+         )
+ 
+-    if isinstance(filepath_or_buffer, (str, bytes, mmap.mmap)):
++    if isinstance(filepath_or_buffer, (str, bytes) + ((mmap.mmap,) if mmap is not None else ())):
+         return IOArgs(
+             filepath_or_buffer=_expand_user(filepath_or_buffer),
+             encoding=encoding,
+--- a/pandas/core/interchange/from_dataframe.py
++++ b/pandas/core/interchange/from_dataframe.py
+@@ -1,6 +1,9 @@
+ from __future__ import annotations
+ 
+-import ctypes
++try:
++    import ctypes
++except ImportError:  # N2: WASI CPython has no _ctypes (the interchange protocol is then unavailable)
++    ctypes = None  # type: ignore[assignment]
+ import re
+ from typing import (
+     Any,
+--- a/pandas/io/excel/_openpyxl.py
++++ b/pandas/io/excel/_openpyxl.py
+@@ -1,6 +1,9 @@
+ from __future__ import annotations
+ 
+-import mmap
++try:
++    import mmap
++except ImportError:  # N2: WASI CPython has no mmap
++    mmap = None  # type: ignore[assignment]
+ from typing import (
+     TYPE_CHECKING,
+     Any,
+@@ -109,7 +112,7 @@
+         Save workbook to disk.
+         """
+         self.book.save(self._handles.handle)
+-        if "r+" in self._mode and not isinstance(self._handles.handle, mmap.mmap):
++        if "r+" in self._mode and not (mmap is not None and isinstance(self._handles.handle, mmap.mmap)):
+             # truncate file to the written content
+             self._handles.handle.truncate()
+ 
