@@ -10,7 +10,8 @@
    pre-initialisation are in the snapshot. Each thread here sees its own deterministic clock: the wall clock starts at
    SOURCE_DATE_EPOCH and the monotonic clock at 1 s, each advancing 1 microsecond per reading. Other clocks are real.
    4. File times and frozen directories: see "File times" and "Frozen guest directories" below.
-   5. File identities (device and inode numbers, directory sizes): see "File identities" below. */
+   5. File identities (device and inode numbers, directory sizes, birth times) and the directory order the guest sees
+   (raw getdents64): see "File identities" and "Directory order seen by the guest" below. */
 #define _GNU_SOURCE
 #define _LARGEFILE64_SOURCE
 #include <stddef.h>
@@ -240,6 +241,7 @@ int openat64(int d, const char *p, int flags, ...) {
 #include <signal.h>
 #include <ucontext.h>
 #include <sys/prctl.h>
+#include <sys/mman.h>
 #include <linux/seccomp.h>
 #include <linux/filter.h>
 #include <linux/audit.h>
@@ -305,14 +307,88 @@ static void fix_statx(struct statx *sx, const char *path) {
     sx->stx_atime.tv_nsec = sx->stx_mtime.tv_nsec = sx->stx_ctime.tv_nsec = sx->stx_btime.tv_nsec = 0;
     if (S_ISDIR(sx->stx_mode)) { sx->stx_size = 0; sx->stx_blocks = 0; }
     sx->stx_blksize = 4096;
+    sx->stx_mask |= STATX_ATIME | STATX_MTIME | STATX_CTIME | STATX_BTIME;   /* a filesystem without birth times too */
 #ifdef STATX_MNT_ID
     sx->stx_mnt_id = 0;
 #endif
+}
+/* Directory order seen by the guest: wasmtime lists directories with rustix's raw getdents64, in the filesystem's own
+   order (a hash order that differs between filesystems), and the guest's import caches keep that order. getdents64 is
+   trapped too: the first call on a directory fd at position 0 reads the whole directory, sorts the entries by name,
+   gives each the inode of its path, and the calls serve them in that order. Memory comes from mmap (signal-safe). */
+struct dircache { int fd; int used; char *buf; size_t len, pos, cap; };
+static struct dircache dcache[64];
+static volatile int dcache_lock = 0;
+static void *raw_mmap(size_t n) {
+    long p = repro_raw_syscall(SYS_mmap, 0, (long)n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    return p < 0 && p > -4096 ? 0 : (void *)p;
+}
+static void raw_munmap(void *p, size_t n) { if (p) repro_raw_syscall(SYS_munmap, (long)p, (long)n, 0, 0, 0, 0); }
+struct ldirent { uint64_t ino; int64_t off; unsigned short reclen; unsigned char type; char name[]; };
+static long sorted_getdents(long fd, char *out, long count) {
+    while (__sync_lock_test_and_set(&dcache_lock, 1)) { }
+    long ret;
+    struct dircache *c = 0;
+    for (int i = 0; i < 64; i++) if (dcache[i].used && dcache[i].fd == fd) c = &dcache[i];
+    long pos = repro_raw_syscall(SYS_lseek, fd, 0, SEEK_CUR, 0, 0, 0);
+    if (!c || pos == 0) {                                   /* a fresh listing: read it all, sorted */
+        if (!c) { for (int i = 0; i < 64 && !c; i++) if (!dcache[i].used) c = &dcache[i];
+                  if (!c) { c = &dcache[fd % 64]; } }
+        raw_munmap(c->buf, c->cap); memset(c, 0, sizeof *c);
+        size_t cap = 1 << 16, len = 0; char *raw = raw_mmap(cap);
+        for (;;) {
+            if (!raw) { ret = -12; goto out; }
+            if (cap - len < 32768) {
+                char *bigger = raw_mmap(cap * 2); if (!bigger) { raw_munmap(raw, cap); ret = -12; goto out; }
+                memcpy(bigger, raw, len); raw_munmap(raw, cap); raw = bigger; cap *= 2;
+            }
+            long n = repro_raw_syscall(SYS_getdents64, fd, (long)(raw + len), (long)(cap - len), 0, 0, 0);
+            if (n < 0) { raw_munmap(raw, cap); ret = n; goto out; }
+            if (n == 0) break;
+            len += (size_t)n;
+        }
+        size_t count_e = 0; for (size_t o = 0; o < len; o += ((struct ldirent *)(raw + o))->reclen) count_e++;
+        size_t icap = (count_e + 1) * sizeof(size_t); size_t *ix = raw_mmap(icap);
+        char *sorted = raw_mmap(len ? len : 1);
+        if (!ix || !sorted) { raw_munmap(raw, cap); raw_munmap(ix, icap); raw_munmap(sorted, len ? len : 1); ret = -12; goto out; }
+        size_t k = 0; for (size_t o = 0; o < len; o += ((struct ldirent *)(raw + o))->reclen) ix[k++] = o;
+        for (size_t gap = count_e / 2; gap > 0; gap /= 2)          /* shell sort by name */
+            for (size_t i = gap; i < count_e; i++)
+                for (size_t j = i; j >= gap && strcmp(((struct ldirent *)(raw + ix[j - gap]))->name,
+                                                      ((struct ldirent *)(raw + ix[j]))->name) > 0; j -= gap) {
+                    size_t t = ix[j]; ix[j] = ix[j - gap]; ix[j - gap] = t;
+                }
+        char dir[4096]; long dl = fd_path(fd, dir, sizeof dir);
+        size_t w = 0;
+        for (size_t i = 0; i < count_e; i++) {
+            struct ldirent *e = (struct ldirent *)(raw + ix[i]); memcpy(sorted + w, e, e->reclen);
+            struct ldirent *d = (struct ldirent *)(sorted + w);
+            size_t nl = slen(e->name);
+            if (dl > 0 && dir[0] == '/' && (size_t)dl + 1 + nl < sizeof dir) {
+                dir[dl] = '/'; memcpy(dir + dl + 1, e->name, nl + 1); d->ino = path_id(dir); dir[dl] = 0;
+            }
+            d->off = (int64_t)(i + 1);
+            w += e->reclen;
+        }
+        raw_munmap(raw, cap); raw_munmap(ix, icap);
+        c->fd = (int)fd; c->used = 1; c->buf = sorted; c->len = len; c->cap = len ? len : 1; c->pos = 0;
+    }
+    size_t w = 0;
+    while (c->pos < c->len) {
+        unsigned short rl = ((struct ldirent *)(c->buf + c->pos))->reclen;
+        if (w + rl > (size_t)count) break;
+        memcpy(out + w, c->buf + c->pos, rl); w += rl; c->pos += rl;
+    }
+    ret = (w == 0 && c->pos < c->len) ? -22 : (long)w;     /* EINVAL: the buffer holds no entry */
+out:
+    __sync_lock_release(&dcache_lock);
+    return ret;
 }
 static void on_sigsys(int sig, siginfo_t *si, void *ctx) {
     (void)sig;
     greg_t *g = ((ucontext_t *)ctx)->uc_mcontext.gregs;
     long nr = si->si_syscall, a = g[REG_RDI], b = g[REG_RSI], c = g[REG_RDX], d = g[REG_R10], e = g[REG_R8];
+    if (nr == SYS_getdents64) { g[REG_RAX] = sorted_getdents(a, (char *)b, c); return; }
     long r = repro_raw_syscall(nr, a, b, c, d, e, g[REG_R9]);
     g[REG_RAX] = r;
     if (r != 0) return;
@@ -343,6 +419,7 @@ __attribute__((constructor)) static void trap_stat_syscalls(void) {
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AUDIT_ARCH_X86_64, 1, 0),
         BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_getdents64, 6, 0),
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_stat, 5, 0),
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_lstat, 4, 0),
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_fstat, 3, 0),
