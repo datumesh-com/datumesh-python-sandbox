@@ -13,6 +13,14 @@ for w in python_dateutil-2.9.0.post0-py2.py3-none-any.whl six-1.17.0-py2.py3-non
   python3 -m zipfile -e /dl/$w .
 done
 pip install -q --root-user-action ignore --no-index /dl/componentize_py-0.25.1-cp39-abi3-manylinux_2_28_x86_64.whl
-cd /comp
-componentize-py -d /comp/app.wit -w app componentize app -o /out/app.wasm -p /comp -p /out/site
+# Reproducible snapshot: the guest's import system records file and directory times (bytecode headers, finder caches),
+# and they differ between builds (extraction and build times, the checkout time of /comp). Every file and directory
+# the snapshot reads gets the one time SOURCE_DATE_EPOCH, and no bytecode is written into the site.
+: "${SOURCE_DATE_EPOCH:?}"
+export PYTHONDONTWRITEBYTECODE=1
+rm -rf /tmp/comp && cp -a /comp /tmp/comp
+find /out/site /tmp/comp -name __pycache__ -prune -exec rm -rf {} +
+find /out/site /tmp/comp -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+cd /tmp/comp
+componentize-py -d /tmp/comp/app.wit -w app componentize app -o /out/app.wasm -p /tmp/comp -p /out/site
 ls -l /out/app.wasm
