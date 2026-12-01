@@ -13,7 +13,8 @@ RUN="docker run --rm --network none -e JOBS=$JOBS -v $DL:/dl:ro -v $WORK:/w -v $
 $RUN /build/cpython.sh                                                                     # step 1: CPython 3.14
 $RUN /build/numpy.sh                                                                       # step 2: numpy 2.4.6
 $RUN /build/pandas.sh                                                                      # step 3: pandas 3.0.2
-docker run --rm --network none -e HOME=/tmp -e PYTHONHASHSEED=0 -e SOURCE_DATE_EPOCH=1764547200 \
+$RUN -c "gcc -O2 -shared -fPIC -o /w/fixed_random.so /build/shim/fixed_random.c -lpthread -ldl"  # the step-4 random shim
+docker run --rm --network none -e HOME=/tmp -e SOURCE_DATE_EPOCH=1764547200 \
   -v $DL:/dl:ro -v $WORK:/w:ro -v $HERE/component:/comp:ro -v $OUT:/out \
   python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 bash /comp/component.sh   # step 4
 # step 5: what the build made, as checksums (compared across independent builds in CI)
