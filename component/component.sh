@@ -20,8 +20,18 @@ pip install -q --root-user-action ignore --no-index /dl/componentize_py-0.25.1-c
 export PYTHONDONTWRITEBYTECODE=1
 rm -rf /tmp/comp && cp -a /comp /tmp/comp
 find /out/site /tmp/comp -name __pycache__ -prune -exec rm -rf {} +
+# The guest writes no bytecode during the snapshot (a write stamps its directory with the real time, which the import
+# system caches): every module is compiled here first by step 1's native CPython 3.14 (the guest's magic number), in
+# unchecked-hash mode, which records no time. Then every file and directory gets SOURCE_DATE_EPOCH.
+/w/cpython/builddir/build/install/bin/python3.14 -m compileall -q -j 1 --invalidation-mode unchecked-hash /out/site /tmp/comp
 find /out/site /tmp/comp -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+# componentize-py runs unprivileged, so the frozen (read-only) directories stay unwritten: the site and the template
+# are frozen here, the directories componentize-py unpacks under its own TMPDIR by the shim (REPRO_FREEZE_UNDER).
+find /out/site /tmp/comp -type d -exec chmod 0555 {} + ; find /out/site /tmp/comp -type f -exec chmod 0444 {} +
+find /out/site /tmp/comp -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+chmod 0777 /out; mkdir -p /tmp/cpy && chown 65534:65534 /tmp/cpy
 cd /tmp/comp
-# build/shim/reproducible.c: the pre-initialisation's randomness is one fixed stream, and directories list sorted by name.
-LD_PRELOAD=/w/reproducible.so componentize-py -d /tmp/comp/app.wit -w app componentize app -o /out/app.wasm -p /tmp/comp -p /out/site
-ls -l /out/app.wasm
+# build/shim/reproducible.c: fixed randomness, clocks, file times and file identities, and sorted directories, for the pre-initialisation.
+setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp/cpy TMPDIR=/tmp/cpy REPRO_FREEZE_UNDER=/tmp/cpy SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH \
+  LD_PRELOAD=/w/reproducible.so componentize-py -d /tmp/comp/app.wit -w app componentize app -o /out/app.wasm -p /tmp/comp -p /out/site
+chmod -R u+w /out/site; ls -l /out/app.wasm
