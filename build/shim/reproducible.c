@@ -11,7 +11,9 @@
    SOURCE_DATE_EPOCH and the monotonic clock at 1 s, each advancing 1 microsecond per reading. Other clocks are real.
    4. File times and frozen directories: see "File times" and "Frozen guest directories" below.
    5. File identities (device and inode numbers, directory sizes, birth times) and the directory order the guest sees
-   (raw getdents64): see "File identities" and "Directory order seen by the guest" below. */
+   (raw getdents64): see "File identities" and "Directory order seen by the guest" below.
+   6. Processor count: the snapshot differed in 2 bytes between a 6-CPU and a 4-CPU machine (the host's worker
+   thread count reaches the guest), so this process sees 4 CPUs on any machine: sched_getaffinity and sysconf. */
 #define _GNU_SOURCE
 #define _LARGEFILE64_SOURCE
 #include <stddef.h>
@@ -31,6 +33,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <ftw.h>
+#include <sched.h>
 
 /* One stream per thread, each from the same constant, so a thread's draws do not depend on how other threads
    interleave (the host's worker threads draw too). */
@@ -440,3 +443,16 @@ __attribute__((constructor)) static void trap_stat_syscalls(void) {
     }
 }
 #endif
+
+/* Processor count: always 4 (CPUs 0-3), whatever the machine has. */
+int sched_getaffinity(pid_t pid, size_t size, cpu_set_t *mask) {
+    (void)pid; if (size < sizeof(unsigned long)) return -1;
+    memset(mask, 0, size); for (int i = 0; i < 4; i++) CPU_SET_S(i, size, mask);
+    return 0;
+}
+long sysconf(int name) {
+    if (name == _SC_NPROCESSORS_ONLN || name == _SC_NPROCESSORS_CONF) return 4;
+    static long (*real)(int) = 0;
+    if (!real) real = (long (*)(int))dlsym(RTLD_NEXT, "sysconf");
+    return real(name);
+}
