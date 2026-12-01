@@ -33,6 +33,7 @@ You need Docker and about 10 GB of disk.
 | 2 | `build/numpy.sh` | numpy, cross-compiled with meson. No BLAS or LAPACK (numpy's lapack-lite), no threads, no SIMD dispatch, IEEE quad `long double`. |
 | 3 | `build/pandas.sh` | pandas, cross-compiled with meson against step 2's numpy. 45 extension modules, the C++ window aggregations among them. |
 | 4 | `component/component.sh` | Assembles the site directory (numpy and pandas without their tests; dateutil, six and tzdata), then builds the sealed component. `component/app.py` imports every numpy and pandas submodule at build time, so they are all in the snapshot. |
+| 4 | `build/shim/reproducible.c` | Preloaded into componentize-py only: one fixed random stream during pre-initialisation (componentize-py gives the guest the host's random source, so Python's hash seed would differ in every snapshot), and directory listings sorted by name (componentize-py links the extension modules in the order it meets them). |
 | 5 | `run-all.sh` | Writes `app.wasm.sha256`, plus `site.manifest` (the SHA-256 of every file in the site directory). |
 
 **What the build has given** (measured while the recipe was made):

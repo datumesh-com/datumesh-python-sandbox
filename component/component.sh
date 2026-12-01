@@ -22,6 +22,6 @@ rm -rf /tmp/comp && cp -a /comp /tmp/comp
 find /out/site /tmp/comp -name __pycache__ -prune -exec rm -rf {} +
 find /out/site /tmp/comp -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 cd /tmp/comp
-# The pre-initialisation's randomness is one fixed stream (build/shim/fixed_random.c), so the snapshot's seeds are too.
-LD_PRELOAD=/w/fixed_random.so componentize-py -d /tmp/comp/app.wit -w app componentize app -o /out/app.wasm -p /tmp/comp -p /out/site
+# build/shim/reproducible.c: the pre-initialisation's randomness is one fixed stream, and directories list sorted by name.
+LD_PRELOAD=/w/reproducible.so componentize-py -d /tmp/comp/app.wit -w app componentize app -o /out/app.wasm -p /tmp/comp -p /out/site
 ls -l /out/app.wasm
