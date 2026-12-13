@@ -16,7 +16,7 @@ package datumesh:sandbox;
 //               Cells eval returns: "number" (a Python int, Decimal or Fraction; a Fraction is rounded half to even to
 //               34 significant digits; the form has no exponent, no trailing zeros and no "-0"), "string", "bool", "date".
 //   table       {"columns": [name, ...], "rows": [[cell, ...], ...]}
-//   read        returns one cell.
+//   read        returns one cell. In Python a "number" cell is a decimal.Decimal and an "integer" cell an int (no float path).
 //   slice       returns a table (the guest turns it into a pandas DataFrame).
 //   eval        call-json is {"outputs": [key, ...]}; shape is "columns". Returns a table whose columns are
 //               exactly the outputs, in that order.

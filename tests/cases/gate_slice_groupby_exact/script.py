@@ -3,7 +3,7 @@ import datumesh
 
 
 def f():
-    df = datumesh.slice("sales", region="*", product="*", exact=True)
+    df = datumesh.slice("sales", region="*", product="*")
     assert isinstance(df, pd.DataFrame), type(df)
     assert list(df.columns) == ["region", "product", "units", "price"], list(df.columns)
     df["revenue"] = [int(u) * p for u, p in zip(df["units"], df["price"])]

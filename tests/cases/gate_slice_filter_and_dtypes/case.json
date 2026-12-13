@@ -65,7 +65,7 @@
    [
     [
      "string",
-     "number column is float64"
+     "number column is Decimal objects"
     ],
     [
      "bool",

@@ -18,17 +18,7 @@
    [
     [
      "string",
-     "exact is Decimal"
-    ],
-    [
-     "bool",
-     true
-    ]
-   ],
-   [
-    [
-     "string",
-     "default number is float"
+     "number is Decimal"
     ],
     [
      "bool",
