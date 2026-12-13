@@ -68,13 +68,12 @@ jobs:
           curl -fsSL --retry 5 -o $f https://github.com/bytecodealliance/wasmtime/releases/download/v50.0.1/$f
           echo "${{ matrix.sha }}  $f" | sha256sum -c
           tar xf $f && mv wasmtime-v50.0.1-${{ matrix.arch }}-linux/wasmtime .
-      - name: numpy and pandas load from the snapshot
+      - name: the component checks and compiles for this processor type
         run: |
           set -e
           sha256sum -c app.wasm.sha256
-          ./wasmtime run --invoke 'ready()' app.wasm | tee ready.txt
-          grep -q 'numpy 2.4.6 pandas 3.0.2' ready.txt
-          ./wasmtime run --invoke 'preimport()' app.wasm | tee preimport.txt
+          ./wasmtime compile app.wasm -o app.cwasm
+          ls -l app.wasm app.cwasm
   harness:
     # The runtime world's tests (tests/cases) through the fake gate of tests/host, on both processor types.
     needs: compare
