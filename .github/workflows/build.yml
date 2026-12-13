@@ -4,7 +4,7 @@ name: build
 # A tag v* publishes app.wasm and its sha256 as a release (never replaced).
 on:
   push:
-    branches: [main]
+    branches: [main, runtime-world]
     tags: ['v*']
   pull_request:
 permissions:
