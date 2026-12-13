@@ -19,7 +19,7 @@ def money(x):
 
 
 def load_ledger():
-    raw = datumesh.blob("ledger")
+    raw = datumesh.file("ledger")
     # Everything is read as text: the numbers are turned into Decimals ourselves, so no float is ever made.
     df = pd.read_csv(io.BytesIO(raw), dtype=str, keep_default_na=False)
     missing = [c for c in COLUMNS if c not in df.columns]

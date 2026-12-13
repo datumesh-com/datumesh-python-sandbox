@@ -2,8 +2,8 @@ import datumesh
 
 
 def f():
-    raw = datumesh.blob("notes")
-    binary = datumesh.blob("binary")
+    raw = datumesh.file("notes")
+    binary = datumesh.file("binary")
     return [
         {"check": "bytes", "v": type(raw) is bytes},
         {"check": "length", "v": len(raw)},
