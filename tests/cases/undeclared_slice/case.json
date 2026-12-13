@@ -1,0 +1,32 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [
+  "known"
+ ],
+ "outputs": [
+  "x"
+ ],
+ "expect": {
+  "outcome": "failure",
+  "codes": [
+   "E_PY_INPUT_UNDECLARED"
+  ],
+  "detail_contains": [
+   "secret"
+  ]
+ },
+ "cells": {
+  "known": [
+   {
+    "args": {
+     "k": 1
+    },
+    "value": [
+     "number",
+     "1"
+    ]
+   }
+  ]
+ }
+}

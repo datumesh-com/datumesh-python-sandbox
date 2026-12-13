@@ -1,0 +1,29 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [
+  "known"
+ ],
+ "outputs": [
+  "x"
+ ],
+ "expect": {
+  "outcome": "failure",
+  "codes": [
+   "E_NOT_FOUND"
+  ]
+ },
+ "cells": {
+  "known": [
+   {
+    "args": {
+     "k": 1
+    },
+    "value": [
+     "number",
+     "1"
+    ]
+   }
+  ]
+ }
+}

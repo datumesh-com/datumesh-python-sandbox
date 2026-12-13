@@ -1,0 +1,137 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [
+  "rate",
+  "count",
+  "start",
+  "label",
+  "flag"
+ ],
+ "outputs": [
+  "check",
+  "ok"
+ ],
+ "expect": {
+  "outcome": "ok",
+  "rows": [
+   [
+    [
+     "string",
+     "exact is Decimal"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "default number is float"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "integer is int"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "date is date"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "string is str"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "bool is bool"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ]
+  ]
+ },
+ "cells": {
+  "rate": [
+   {
+    "args": {
+     "year": 2025
+    },
+    "value": [
+     "number",
+     "0.25"
+    ]
+   }
+  ],
+  "count": [
+   {
+    "args": {
+     "region": "north"
+    },
+    "value": [
+     "integer",
+     "42"
+    ]
+   }
+  ],
+  "start": [
+   {
+    "args": {
+     "plan": "basic"
+    },
+    "value": [
+     "date",
+     "2026-03-01"
+    ]
+   }
+  ],
+  "label": [
+   {
+    "args": {
+     "code": "A"
+    },
+    "value": [
+     "string",
+     "café"
+    ]
+   }
+  ],
+  "flag": [
+   {
+    "args": {
+     "code": "A"
+    },
+    "value": [
+     "bool",
+     true
+    ]
+   }
+  ]
+ }
+}

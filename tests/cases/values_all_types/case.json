@@ -1,0 +1,61 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [],
+ "outputs": [
+  "i",
+  "d",
+  "s",
+  "b",
+  "dt"
+ ],
+ "expect": {
+  "outcome": "ok",
+  "rows": [
+   [
+    [
+     "number",
+     "3"
+    ],
+    [
+     "number",
+     "2.5"
+    ],
+    [
+     "string",
+     "héllo 日本語 😀"
+    ],
+    [
+     "bool",
+     true
+    ],
+    [
+     "date",
+     "2026-01-31"
+    ]
+   ],
+   [
+    [
+     "number",
+     "-7"
+    ],
+    [
+     "number",
+     "-0.125"
+    ],
+    [
+     "string",
+     ""
+    ],
+    [
+     "bool",
+     false
+    ],
+    [
+     "date",
+     "2024-02-29"
+    ]
+   ]
+  ]
+ }
+}

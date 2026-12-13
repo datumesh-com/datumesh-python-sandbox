@@ -1,0 +1,84 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [],
+ "outputs": [
+  "what",
+  "v"
+ ],
+ "expect": {
+  "outcome": "ok",
+  "rows": [
+   [
+    [
+     "string",
+     "arange sum"
+    ],
+    [
+     "number",
+     "5050"
+    ]
+   ],
+   [
+    [
+     "string",
+     "sort"
+    ],
+    [
+     "string",
+     "1,2,3"
+    ]
+   ],
+   [
+    [
+     "string",
+     "rolling sum (C++)"
+    ],
+    [
+     "number",
+     "24"
+    ]
+   ],
+   [
+    [
+     "string",
+     "rolling max (C++)"
+    ],
+    [
+     "number",
+     "9"
+    ]
+   ],
+   [
+    [
+     "string",
+     "groupby sum"
+    ],
+    [
+     "string",
+     "a=12,b=3"
+    ]
+   ],
+   [
+    [
+     "string",
+     "unique"
+    ],
+    [
+     "string",
+     "1,2,3"
+    ]
+   ],
+   [
+    [
+     "string",
+     "merge"
+    ],
+    [
+     "number",
+     "13"
+    ]
+   ]
+  ]
+ }
+}

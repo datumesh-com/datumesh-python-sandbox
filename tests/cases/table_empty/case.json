@@ -1,0 +1,13 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [],
+ "outputs": [
+  "a",
+  "b"
+ ],
+ "expect": {
+  "outcome": "ok",
+  "rows": []
+ }
+}

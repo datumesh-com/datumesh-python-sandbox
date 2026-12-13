@@ -1,0 +1,246 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [
+  "sales",
+  "events"
+ ],
+ "outputs": [
+  "check",
+  "ok"
+ ],
+ "expect": {
+  "outcome": "ok",
+  "rows": [
+   [
+    [
+     "string",
+     "all rows"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "filter on one open arg"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "filter on two args"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "empty slice keeps columns"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "integer column is int64"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "number column is float64"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "bool column is bool"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "date cells are date"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "string cells are str"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ]
+  ]
+ },
+ "tables": {
+  "sales": {
+   "columns": [
+    "region",
+    "product",
+    "units",
+    "price"
+   ],
+   "rows": [
+    [
+     [
+      "string",
+      "north"
+     ],
+     [
+      "string",
+      "widget"
+     ],
+     [
+      "integer",
+      "3"
+     ],
+     [
+      "number",
+      "2.50"
+     ]
+    ],
+    [
+     [
+      "string",
+      "north"
+     ],
+     [
+      "string",
+      "gadget"
+     ],
+     [
+      "integer",
+      "1"
+     ],
+     [
+      "number",
+      "10.00"
+     ]
+    ],
+    [
+     [
+      "string",
+      "south"
+     ],
+     [
+      "string",
+      "widget"
+     ],
+     [
+      "integer",
+      "4"
+     ],
+     [
+      "number",
+      "2.50"
+     ]
+    ],
+    [
+     [
+      "string",
+      "south"
+     ],
+     [
+      "string",
+      "widget"
+     ],
+     [
+      "integer",
+      "2"
+     ],
+     [
+      "number",
+      "2.75"
+     ]
+    ],
+    [
+     [
+      "string",
+      "east"
+     ],
+     [
+      "string",
+      "gadget"
+     ],
+     [
+      "integer",
+      "5"
+     ],
+     [
+      "number",
+      "9.99"
+     ]
+    ]
+   ]
+  },
+  "events": {
+   "columns": [
+    "day",
+    "ok",
+    "note"
+   ],
+   "rows": [
+    [
+     [
+      "date",
+      "2026-02-03"
+     ],
+     [
+      "bool",
+      true
+     ],
+     [
+      "string",
+      "a"
+     ]
+    ],
+    [
+     [
+      "date",
+      "2026-02-04"
+     ],
+     [
+      "bool",
+      false
+     ],
+     [
+      "string",
+      "b"
+     ]
+    ]
+   ]
+  }
+ }
+}

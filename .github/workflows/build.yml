@@ -75,8 +75,62 @@ jobs:
           ./wasmtime run --invoke 'ready()' app.wasm | tee ready.txt
           grep -q 'numpy 2.4.6 pandas 3.0.2' ready.txt
           ./wasmtime run --invoke 'preimport()' app.wasm | tee preimport.txt
+  harness:
+    # The runtime world's tests (tests/cases) through the fake gate of tests/host, on both processor types.
+    needs: compare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-ubuntu-24.04
+          path: built
+      - name: the component's WIT is the one the harness is written for
+        run: cmp component/app.wit tests/host/wit/app.wit
+      - name: build the harness (wasmtime 50.0.1, from Cargo.lock)
+        run: |
+          set -e
+          rustup toolchain install 1.99.0 --profile minimal
+          cd tests/host && cargo +1.99.0 build --release --locked
+      - name: run every case, twice each, on fresh instances
+        run: |
+          set -e
+          (cd built && sha256sum -c app.wasm.sha256)
+          mkdir -p answers-${{ matrix.arch }}
+          tests/host/target/release/datumesh-sandbox-host built/app.wasm tests/cases answers-${{ matrix.arch }} | tee answers-${{ matrix.arch }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: answers-${{ matrix.arch }}
+          path: |
+            answers-${{ matrix.arch }}
+            answers-${{ matrix.arch }}.log
+  harness-compare:
+    # Every answer (and every failure) must be the same bytes on x86_64 and on arm64.
+    needs: harness
+    if: always() && needs.harness.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: answers-*
+      - name: x86_64 and arm64 gave the same bytes
+        run: |
+          set -e
+          ls answers-x86_64/answers-x86_64 | wc -l; ls answers-aarch64/answers-aarch64 | wc -l
+          diff -r answers-x86_64/answers-x86_64 answers-aarch64/answers-aarch64
+          echo "identical: $(ls answers-x86_64/answers-x86_64 | wc -l) outcomes"
   release:
-    needs: run
+    needs: [run, harness, harness-compare]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     permissions:

@@ -1,0 +1,71 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [
+  "notes",
+  "binary"
+ ],
+ "outputs": [
+  "check",
+  "v"
+ ],
+ "expect": {
+  "outcome": "ok",
+  "rows": [
+   [
+    [
+     "string",
+     "bytes"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "length"
+    ],
+    [
+     "number",
+     "20"
+    ]
+   ],
+   [
+    [
+     "string",
+     "first line"
+    ],
+    [
+     "string",
+     "café,1"
+    ]
+   ],
+   [
+    [
+     "string",
+     "binary round trip"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "binary sum"
+    ],
+    [
+     "number",
+     "32640"
+    ]
+   ]
+  ]
+ },
+ "blobs": {
+  "notes": "notes.csv",
+  "binary": "binary.dat"
+ }
+}

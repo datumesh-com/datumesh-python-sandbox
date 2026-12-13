@@ -1,0 +1,104 @@
+{
+ "asof": "2026-12-01T12:00:00Z",
+ "asof_epoch": 1796126400,
+ "declared": [],
+ "outputs": [
+  "check",
+  "v"
+ ],
+ "expect": {
+  "outcome": "ok",
+  "rows": [
+   [
+    [
+     "string",
+     "datumesh.asof()"
+    ],
+    [
+     "string",
+     "2026-12-01T12:00:00Z"
+    ]
+   ],
+   [
+    [
+     "string",
+     "time.time() is the asof"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "time.time_ns()"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "datetime.now(utc)"
+    ],
+    [
+     "string",
+     "2026-12-01T12:00:00+00:00"
+    ]
+   ],
+   [
+    [
+     "string",
+     "datetime.utcnow"
+    ],
+    [
+     "string",
+     "2026-12-01T12:00:00"
+    ]
+   ],
+   [
+    [
+     "string",
+     "date.today"
+    ],
+    [
+     "date",
+     "2026-12-01"
+    ]
+   ],
+   [
+    [
+     "string",
+     "gmtime"
+    ],
+    [
+     "string",
+     "2026-12-01 12:00:00"
+    ]
+   ],
+   [
+    [
+     "string",
+     "monotonic is fixed"
+    ],
+    [
+     "bool",
+     true
+    ]
+   ],
+   [
+    [
+     "string",
+     "pandas Timestamp.now"
+    ],
+    [
+     "string",
+     "2026-12-01T12:00:00"
+    ]
+   ]
+  ]
+ }
+}
