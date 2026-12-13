@@ -156,13 +156,26 @@ def _guard(where, fn, v):
         raise _ValueFail(where + str(e)) from None
 
 
+def _extra_cell(v, column, row):
+    """A cell of a column the signature does not declare: passed through so that the host can refuse the column by
+    name; a value that is not allowed in a cell does not hide the column, it travels as an empty string."""
+    try:
+        return _cell(v, column, row)
+    except _ValueFail:
+        return {"type": "string", "value": ""}
+
+
 def _table(result, outputs):
+    extra = []
     if isinstance(result, pandas.DataFrame):
         missing = [c for c in outputs if c not in result.columns]
         if missing:
             raise _ValueFail("the DataFrame lacks the output columns " + ", ".join(map(repr, missing)))
+        extra = sorted({str(c) for c in result.columns if c not in outputs})
         cols = [result[c].tolist() for c in outputs]
+        xcols = [next(result[c].tolist() for c in result.columns if str(c) == e) for e in extra]
         rows = [[cols[j][i] for j in range(len(outputs))] for i in range(len(result))]
+        xrows = [[xcols[j][i] for j in range(len(extra))] for i in range(len(result))]
     elif isinstance(result, (list, tuple)):
         rows = []
         for i, r in enumerate(result):
@@ -172,10 +185,13 @@ def _table(result, outputs):
             if missing:
                 raise _ValueFail("row %d lacks the output columns %s" % (i, ", ".join(map(repr, missing))))
             rows.append([r[c] for c in outputs])
+        extra = sorted({str(k) for r in result for k in r if k not in outputs})
+        xrows = [[next((v for k, v in r.items() if str(k) == c), "") for c in extra] for r in result]
     else:
         raise _ValueFail("f() must return a list of dicts or a DataFrame, not " + type(result).__name__)
-    out = [[_cell(v, outputs[j], i) for j, v in enumerate(row)] for i, row in enumerate(rows)]
-    return json.dumps({"columns": list(outputs), "rows": out}, separators=(",", ":"))
+    out = [[_cell(v, outputs[j], i) for j, v in enumerate(row)] + [_extra_cell(v, extra[j], i) for j, v in enumerate(xr)]
+           for i, (row, xr) in enumerate(zip(rows, xrows))]
+    return json.dumps({"columns": list(outputs) + extra, "rows": out}, separators=(",", ":"))
 
 
 def _failure(code, detail):
