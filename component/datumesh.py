@@ -2,7 +2,7 @@
 
     read(name, **args)   one cell: Decimal (number), int (integer), str, bool, datetime.date
     slice(name, **args)  a pandas DataFrame; "*" is an open argument; number columns are object columns of Decimal
-    blob(name, **args)   bytes
+    file(name, **args)   bytes
     asof()               the evaluation's as-of time, as the host's string
 
 A failure the host returns (an undeclared input, a missing cell, ...) is raised as GateError, which carries the failure's
@@ -15,7 +15,7 @@ import pandas
 import wit_world
 from componentize_py_types import Err
 
-__all__ = ["read", "slice", "blob", "asof", "GateError"]
+__all__ = ["read", "slice", "file", "asof", "GateError"]
 
 
 class GateError(Exception):
@@ -82,7 +82,7 @@ def slice(name, /, **args):
     return pandas.DataFrame(data, columns=columns)
 
 
-def blob(name, /, **args):
+def file(name, /, **args):
     return bytes(_call(wit_world.blob, name, args))
 
 

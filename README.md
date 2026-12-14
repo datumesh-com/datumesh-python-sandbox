@@ -10,7 +10,7 @@ This repository builds the **Python sandbox component** of Datumesh: CPython 3.1
 
 ## Status
 
-- **Not released yet.** The build makes the **runtime world** (`component/app.wit`): `eval(body, shape, call-json)` and the gate imports `read`, `slice`, `blob`, `asof`, wrapped by the Python module `datumesh`. `tests/` holds the host harness and 80 cases. An instance serves one `eval`: start a fresh one from the snapshot for every call.
+- **Not released yet.** The build makes the **runtime world** (`component/app.wit`): `eval(body, shape, call-json)` and the gate imports `read`, `slice`, `blob`, `asof`, wrapped by the Python module `datumesh` (`read`, `slice`, `file`, `asof`). `tests/` holds the host harness and 80 cases. An instance serves one `eval`: start a fresh one from the snapshot for every call.
 - **The first release, v0.1.0,** replaces the probe world with the runtime world. That world has one evaluation entry point and the input gate (`datumesh.read`, `datumesh.slice`, `datumesh.asof`).
 - That release comes with step 4.5 of the Datumesh engine, Python as a runtime. The rules the runtime follows are below.
 - A release is never replaced. A new build gets a new version and a new checksum.
