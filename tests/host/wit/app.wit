@@ -18,8 +18,9 @@ package datumesh:sandbox;
 //   table       {"columns": [name, ...], "rows": [[cell, ...], ...]}
 //   read        returns one cell. In Python a "number" cell is a decimal.Decimal and an "integer" cell an int (no float path).
 //   slice       returns a table (the guest turns it into a pandas DataFrame).
-//   eval        call-json is {"outputs": [key, ...]}; shape is "columns". Returns a table whose columns are
-//               exactly the outputs, in that order.
+//   eval        call-json is {"outputs": [key, ...]}; shape is "columns". Returns a table whose first columns are
+//               the outputs, in that order. Extra columns are passed through to the host, which refuses them
+//               with E_PY_OUTPUT.
 world app {
   record failure {
     code: string,
