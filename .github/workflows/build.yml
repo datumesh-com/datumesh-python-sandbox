@@ -1,11 +1,12 @@
 name: build
 # Builds the component twice, on two independent x86_64 runners, from the pinned inputs, and fails unless both builds are
 # byte-identical (app.wasm and every file of the site directory). Then runs it under wasmtime on x86_64 and arm64.
-# A tag v* publishes app.wasm and its sha256 as a release (never replaced).
+# A tag v* publishes app.wasm and its sha256 as a release (never replaced). A tag sha256-<hex> publishes the same build as
+# sandbox.wasm, the name the datumesh tools download; it is refused unless <hex> is the build's own sha256.
 on:
   push:
     branches: [main, runtime-world]
-    tags: ['v*']
+    tags: ['v*', 'sha256-*']
   pull_request:
 permissions:
   contents: read
@@ -151,3 +152,27 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 && { echo "release $TAG exists: never replaced"; exit 1; }
           gh release create "$TAG" datumesh-python-$v.wasm datumesh-python-$v.wasm.sha256 PINS.md PINS.sha256 \
             --title "datumesh-python $v" --notes "sha256 $(cut -d' ' -f1 datumesh-python-$v.wasm.sha256). Inputs: PINS.md."
+  release-by-checksum:
+    needs: [run, harness, harness-compare]
+    if: startsWith(github.ref, 'refs/tags/sha256-')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-ubuntu-24.04
+      - name: publish app.wasm as sandbox.wasm, under the tag of its own sha256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -e
+          sum=$(sha256sum app.wasm | cut -d' ' -f1)
+          [ "$TAG" = "sha256-$sum" ] || { echo "tag $TAG is not the build's sha256 ($sum): refused"; exit 1; }
+          cp app.wasm sandbox.wasm
+          sha256sum sandbox.wasm > sandbox.wasm.sha256
+          gh release view "$TAG" >/dev/null 2>&1 && { echo "release $TAG exists: never replaced"; exit 1; }
+          gh release create "$TAG" sandbox.wasm sandbox.wasm.sha256 PINS.md PINS.sha256 \
+            --title "sandbox sha256 $sum" --notes "The datumesh Python sandbox component, named by its sha256. Inputs: PINS.md."
